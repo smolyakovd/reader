@@ -1,0 +1,84 @@
+# Для считывания PDF
+import PyPDF2
+# Для анализа структуры PDF и извлечения текста
+from pdfminer.high_level import extract_pages, extract_text
+from pdfminer.layout import LTTextContainer
+# Для извлечения текста из таблиц в PDF
+import pdfplumber
+# Для удаления дополнительно созданных файлов
+import os
+
+# Укажите путь к вашему PDF-файлу
+pdf_path = r"C:\Users\AAAAA\aaaaa\bbbbb\CV.pdf"
+
+# Простое извлечение всего текста
+def extract_simple_text(pdf_path):
+    try:
+        text = extract_text(pdf_path)
+        return text
+    except Exception as e:
+        print(f"Ошибка при извлечении текста: {e}")
+        return None
+
+# Структурированное извлечение по страницам
+def extract_structured_text(pdf_path):
+    try:
+        result = ""
+        for pagenum, page in enumerate(extract_pages(pdf_path)):
+            result += f"\n=== Страница {pagenum + 1} ===\n"
+            for element in page:
+                if isinstance(element, LTTextContainer):
+                    text = element.get_text().strip()
+                    if text:
+                        result += text + "\n"
+        return result
+    except Exception as e:
+        print(f"Ошибка при структурированном извлечении: {e}")
+        return None
+
+# Извлечение таблиц
+def extract_tables(pdf_path):
+    try:
+        tables_text = ""
+        with pdfplumber.open(pdf_path) as pdf:
+            for page_num, page in enumerate(pdf.pages):
+                tables = page.extract_tables()
+                if tables:
+                    tables_text += f"\n=== Таблицы на странице {page_num + 1} ===\n"
+                    for i, table in enumerate(tables):
+                        tables_text += f"Таблица {i + 1}:\n"
+                        for row in table:
+                            tables_text += " | ".join(str(cell) if cell else "" for cell in row) + "\n"
+                        tables_text += "\n"
+        return tables_text if tables_text else "Таблицы не найдены"
+    except Exception as e:
+        print(f"Ошибка при извлечении таблиц: {e}")
+        return None
+
+# Основная функция
+def main():
+    print("Извлечение текста из PDF...")
+    
+    # Простое извлечение
+    simple_text = extract_simple_text(pdf_path)
+    if simple_text:
+        print("=== ПРОСТОЙ ТЕКСТ ===")
+        print(simple_text[:1000] + "..." if len(simple_text) > 1000 else simple_text)
+    
+    print("\n" + "="*50 + "\n")
+    
+    # Структурированное извлечение
+    structured_text = extract_structured_text(pdf_path)
+    if structured_text:
+        print("=== СТРУКТУРИРОВАННЫЙ ТЕКСТ ===")
+        print(structured_text[:1500] + "..." if len(structured_text) > 1500 else structured_text)
+    
+    print("\n" + "="*50 + "\n")
+    
+    # Извлечение таблиц
+    tables = extract_tables(pdf_path)
+    print("=== ТАБЛИЦЫ ===")
+    print(tables)
+
+if __name__ == "__main__":
+    main()
